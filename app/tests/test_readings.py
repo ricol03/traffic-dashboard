@@ -2,7 +2,10 @@ import pytest
 from rest_framework import status
 from app.models import SpeedReading
 
-
+"""
+This function tests the speed reading creation functionality.
+It asserts a successful creation, aswell as a HTTP 200 code.
+"""
 @pytest.mark.django_db
 def test_create_reading(auth_admin, road):
     response = auth_admin.post(
@@ -13,6 +16,10 @@ def test_create_reading(auth_admin, road):
     assert SpeedReading.objects.exists()
 
 
+"""
+This function tests the speed reading creation functionality, in an invalid state.
+It asserts a HTTP 404 code.
+"""
 @pytest.mark.django_db
 def test_create_invalid_road(auth_admin):
     response = auth_admin.post(
@@ -22,6 +29,10 @@ def test_create_invalid_road(auth_admin):
     assert response.status_code == status.HTTP_404_NOT_FOUND
 
 
+"""
+This function tests the speed reading count per road segment functionality.
+It asserts a length of 1, aswell as a HTTP 200 code.
+"""
 @pytest.mark.django_db
 def test_reading_count_per_road(api_client, road):
     SpeedReading.objects.create(roadSegment=road, avgSpeed=60)
@@ -32,6 +43,10 @@ def test_reading_count_per_road(api_client, road):
     assert len(response.data) == 1
 
 
+"""
+This function tests the speed reading count per road segment functionality, with no elements.
+It asserts a HTTP 404 code.
+"""
 @pytest.mark.django_db
 def test_no_reading_count(api_client, road):
     response = api_client.get(f"/api/road/{road.id}/readings")
@@ -39,6 +54,10 @@ def test_no_reading_count(api_client, road):
     assert response.status_code == status.HTTP_404_NOT_FOUND
 
 
+"""
+This function tests the speed reading updating functionality.
+It asserts an updated value of avgSpeed (80) and a HTTP 200 code.
+"""
 @pytest.mark.django_db
 def test_update_reading(auth_admin, road):
     reading = SpeedReading.objects.create(roadSegment=road, avgSpeed=40)
@@ -49,6 +68,10 @@ def test_update_reading(auth_admin, road):
     assert response.data["avgSpeed"] == 80
 
 
+"""
+This function tests the speed reading deletion functionality.
+It asserts a HTTP 204 code.
+"""
 @pytest.mark.django_db
 def test_delete_reading(auth_admin, road):
     reading = SpeedReading.objects.create(roadSegment=road, avgSpeed=40)

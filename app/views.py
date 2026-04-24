@@ -58,18 +58,41 @@ from .serializers import (
     ],
 )
 class LoginView(APIView):
+    """
+    Handles user authentication by accepting a username and password.
+
+    This view interacts with Django's authentication backend to verify credentials.
+    Upon success, it generates and returns both an access token and a refresh token.
+    """
+
     permission_classes = [AllowAny]
 
     def post(self, request):
+        """
+        Authenticates the user based on provided credentials.
+
+        Expects JSON data containing 'username' and 'password'.
+
+        Args:
+            request (rest_framework.request.Request): The incoming HTTP request object.
+            Must contain 'username' and 'password' in the data payload.
+
+        Returns:
+            Response: A successful response containing token strings (HTTP 200)
+                      if authentication succeeds, or an error response (HTTP 400)
+                      otherwise.
+        """
         username = request.data.get("username")
         password = request.data.get("password")
 
+        # Input validation
         if not username or not password:
             return Response(
                 {"error": "The username and/or password are missing"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
+        # Authentication attempt
         user = authenticate(username=username, password=password)
 
         if user:
@@ -110,9 +133,31 @@ class LoginView(APIView):
     ],
 )
 class RegisterView(APIView):
+    """
+    Handles user registration by accepting a username and password.
+
+    This view interacts with both Django's object creation and authentication backend
+    to create the new user and verify credentials.
+    Upon success, it generates and returns both an access token and a refresh token.
+    """
     permission_classes = [AllowAny]
 
     def post(self, request):
+        """
+        Creates and authenticates the user based on provided credentials.
+
+        Expects JSON data containing 'username' and 'password'.
+
+        Args:
+            request (rest_framework.request.Request): The incoming HTTP request object.
+            Must contain 'username' and 'password' in the data payload.
+
+        Returns:
+            Response: A successful response containing token strings (HTTP 200)
+                      if creations and authentication succeeds, or an error
+                      response (HTTP 400) instead.
+        """
+
         username = request.data.get("username")
         password = request.data.get("password")
 
@@ -127,8 +172,10 @@ class RegisterView(APIView):
                 {"error": "User already exists"}, status=status.HTTP_400_BAD_REQUEST
             )
 
+        # Creates user object and inserts it in the DB
         User.objects.create_user(username=username, password=password)
 
+        # Authentication attempt
         user = authenticate(username=username, password=password)
 
         if user:
@@ -153,6 +200,13 @@ class RegisterView(APIView):
     responses={200: ResultRoadSegmentSerializer},
 )
 class ReadRoadSegmentView(generics.ListCreateAPIView):
+    """
+    Handles road segment reading.
+
+    This view interacts with Django's objects and shows every road segment present
+    on the database.
+    Upon success, it returns a JSON list with all road segments.
+    """
     permission_classes = [AllowAny]
 
     queryset = RoadSegment.objects.all()
@@ -189,15 +243,38 @@ class ReadRoadSegmentView(generics.ListCreateAPIView):
     ],
 )
 class CreateRoadSegmentView(generics.ListCreateAPIView):
+    """
+    Handles road segment creation by accepting a request containing road segment information.
+    Requires admin privileges.
+
+    This view interacts with Django's object creation backend
+    and creates a new road segment with said information.
+    Upon success, it either returns a success message or an error message.
+    """
     permission_classes = [IsAdminUser]
 
     def post(self, request):
+        """
+        Creates the road segment based on provided information.
+
+        Expects JSON data containing 'name', 'longStart, 'longEnd', 'latStart', 'latEnd'.
+
+        Args:
+            request (rest_framework.request.Request): The incoming HTTP request object.
+            Must contain 'name', 'longStart, 'longEnd', 'latStart', 'latEnd' in the data payload.
+
+        Returns:
+            Response: A response containing a success message (HTTP 200)
+                      if creation fails, or any other error arises, it throws an error
+                      response (HTTP 400) instead.
+        """
         name = request.data.get("name")
         longStart = request.data.get("long_start")
         longEnd = request.data.get("long_end")
         latStart = request.data.get("lat_start")
         latEnd = request.data.get("lat_end")
 
+        # Validation attempt
         if not name:
             return Response(
                 {"error": "Name doesn't exist"},
@@ -243,6 +320,14 @@ class CreateRoadSegmentView(generics.ListCreateAPIView):
     responses={200: MessageSerializer, 404: ErrorSerializer},
 )
 class UpdateRoadSegmentView(generics.UpdateAPIView):
+    """
+    Handles road segment updating.
+    Requires admin privileges.
+
+    This view interacts with Django's object updating backend
+    and updates an existing road segment based on said information.
+    Upon success, it displays the updated road segment.
+    """
     permission_classes = [IsAdminUser]
 
     queryset = RoadSegment.objects.all()
@@ -266,6 +351,14 @@ class UpdateRoadSegmentView(generics.UpdateAPIView):
     responses={200: CreateOrUpdateRoadSegmentSerializer, 404: ErrorSerializer},
 )
 class DeleteRoadSegmentView(generics.DestroyAPIView):
+    """
+    Handles road segment deletion.
+    Requires admin privileges.
+
+    This view interacts with Django's object deletion backend
+    and deletes an existing road segment based on said information.
+    Upon success, it displays a success code.
+    """
     permission_classes = [IsAdminUser]
 
     queryset = RoadSegment.objects.all()
@@ -278,6 +371,13 @@ class DeleteRoadSegmentView(generics.DestroyAPIView):
     responses={200: ResultSpeedReadingSerializer},
 )
 class ReadSpeedReadingView(generics.ListCreateAPIView):
+    """
+    Handles reading speed readings.
+
+    This view interacts with Django's objects and shows every speed reading present
+    on the database.
+    Upon success, it displays a JSON list containing every available speed reading.
+    """
     queryset = SpeedReading.objects.all()
     serializer_class = SpeedReadingSerializer
 
@@ -302,12 +402,35 @@ class ReadSpeedReadingView(generics.ListCreateAPIView):
     ],
 )
 class ReadSpeedReadingPerRoadSegmentView(generics.ListCreateAPIView):
+    """
+    Handles displaying speed readings per road segment.
+
+    This view interacts with Django's objects and shows every speed reading present
+    on the database, considering the chosen road segment.
+    Upon success, it displays a JSON list containing every available speed reading
+    adhering to that condition.
+    """
     serializer_class = SpeedReadingSerializer
 
     def get(self, request, *args, **kwargs):
+        """
+        Reads the speed readings considering the selected road segment.
+
+        Expects a query parameter containing 'id'.
+
+        Args:
+           **kwargs (dict): Dictionary of keyword arguments automatically passed
+             by the URL routing system (e.g., 'id', 'pk'). The road segment ID is accessed via self.kwargs["id"].
+        Returns:
+            Response: A response containing either a success message or
+                      a list of speed readings (HTTP 200),
+                      if creation fails, or any other error arises, it throws an error
+                      response (HTTP 404) instead.
+        """
         road_id = self.kwargs["id"]
         queryset = SpeedReading.objects.filter(roadSegment_id=road_id)
 
+        # Road segment verification
         if not RoadSegment.objects.filter(id=road_id).exists():
             return Response(
                 {"error": "Road segment not found"}, status=status.HTTP_404_NOT_FOUND
@@ -357,9 +480,34 @@ class ReadSpeedReadingPerRoadSegmentView(generics.ListCreateAPIView):
     ],
 )
 class CreateSpeedReadingView(generics.ListCreateAPIView):
+    """
+    Handles speed reading creation by accepting a request containing speed reading information.
+    Requires admin privileges.
+
+    This view interacts with Django's objects creation backend
+    and creates a new speed reading with said information.
+    Upon success, it either displays a success message or an error message.
+    """
     permission_classes = [IsAdminUser]
 
     def post(self, request):
+        """
+        Creates the speed reading based on provided information.
+
+        Expects JSON data containing 'roadSegment' and 'avgSpeed'.
+
+        Args:
+            request (rest_framework.request.Request): The incoming HTTP request object.
+            Must contain 'roadSegment' and 'avgSpeed' in the data payload.
+
+        Returns:
+            Response: A response containing a success message (HTTP 200)
+                      if creation fails, or any other error arises, it throws an error
+                      response (HTTP 400) instead.
+                      Otherwise, if the specified road segment is not found, it throws
+                      an error responsee (HTTP 404).
+        """
+
         road_id = request.data.get("roadSegment")
         average_speed = request.data.get("avgSpeed")
 
@@ -409,6 +557,14 @@ class CreateSpeedReadingView(generics.ListCreateAPIView):
     responses={200: MessageSerializer, 404: ErrorSerializer},
 )
 class UpdateSpeedReadingView(generics.UpdateAPIView):
+    """
+    Handles speed reading updating.
+    Requires admin privileges.
+
+    This view interacts with Django's object updating backend
+    and updates an existing road segment based on said information.
+    Upon success, it displays the updated road segment.
+    """
     permission_classes = [IsAdminUser]
 
     queryset = SpeedReading.objects.all()
@@ -431,6 +587,14 @@ class UpdateSpeedReadingView(generics.UpdateAPIView):
     responses={200: MessageSerializer, 404: ErrorSerializer},
 )
 class DeleteSpeedReadingView(generics.DestroyAPIView):
+    """
+    Handles speed reading deletion.
+    Requires admin privileges.
+
+    This view interacts with Django's object deletion backend
+    and deletes an existing speed reading based on said information.
+    Upon success, it displays a success code.
+    """
     permission_classes = [IsAdminUser]
 
     queryset = SpeedReading.objects.all()
@@ -465,9 +629,28 @@ class DeleteSpeedReadingView(generics.DestroyAPIView):
     ],
 )
 class ReadingCountPerRoadSegmentView(APIView):
+    """
+    Handles displaying a speed reading count per road segment.
+
+    This view interacts with Django's objects and shows a count of speed readings
+    per road segment on the database.
+    Upon success, it displays a JSON variable containing a integer.
+    """
     serializer_class = SpeedReadingSerializer
 
     def get(self, request, id):
+        """
+        Creates the speed reading count based on provided information.
+
+        Args:
+           **kwargs (dict): Dictionary of keyword arguments automatically passed
+             by the URL routing system (e.g., 'id', 'pk'). The road segment ID is accessed via self.kwargs["id"].
+
+        Returns:
+            Response: A response containing the count integer (HTTP 200)
+                      if road segment is not found it throws an error
+                      response (HTTP 404) instead.
+        """
         objects = SpeedReading.objects.filter(roadSegment_id=id)
 
         if objects:
@@ -493,9 +676,30 @@ class ReadingCountPerRoadSegmentView(APIView):
     ],
 )
 class RoadSegmentsByTrafficView(APIView):
+    """
+    Handles displaying road segments per traffic view category.
+
+    This view interacts with Django's objects and shows all the road segments
+    adhering to a particular traffic view category.
+    Upon success, it displays a JSON list containing the aformentioned road segments.
+    """
     def get(self, request):
+        """
+        Displays a road segment list based on a traffic intensity level.
+
+        Args:
+            request (rest_framework.request.Request): The incoming HTTP request object.
+            Must contain 'intensity' in the data payload.
+
+        Returns:
+            Response: A response containing a road segment list (HTTP 200)
+                      if 'intensity' is not found or isn't valid, it throws
+                      an error response (HTTP 400) instead.
+        """
+
         intensity = request.data.get("intensity")
-        print(intensity)
+
+        # Intensity validation
         if intensity not in ["High", "Medium", "Low"]:
             return Response(
                 {"error": "Invalid intensity (High, Medium, Low)"},

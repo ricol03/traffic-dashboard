@@ -24,7 +24,7 @@ cd path/to/your/project_root
 python3 -m venv .venv
 
 # 3. Activate the environment
-source venv/bin/activate  # On Linux/macOS
+source .venv/bin/activate  # On Linux/macOS
 # .\venv\Scripts\activate   # On Windows (PowerShell)
 ```
 
